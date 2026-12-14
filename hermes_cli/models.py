@@ -668,7 +668,13 @@ def fetch_openrouter_models(
     except Exception:
         remote = None
     manifest_at = manifest_written_at()
+    # Union with the in-repo snapshot: the deployed remote manifest can lag a release, and a
+    # snapshot-only model (a new :free SKU, say) must not vanish from the picker until the
+    # manifest catches up. Remote order wins; snapshot extras append in snapshot order.
     fallback = list(remote) if remote else list(OPENROUTER_MODELS)
+    if remote:
+        seen = {mid for mid, _ in fallback}
+        fallback.extend(row for row in OPENROUTER_MODELS if row[0] not in seen)
     previous = list(snapshot.curated) if snapshot is not None else None
 
     live = _fetch_live_catalog_index(_OPENROUTER_CATALOG_URL, timeout, _urlopen_model_catalog_request)
